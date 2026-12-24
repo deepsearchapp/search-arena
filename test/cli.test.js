@@ -1,0 +1,135 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const cli = (...args) => spawnSync(process.execPath, ['src/cli.js', ...args], {encoding: 'utf8'})
+const examples = ['suite', 'old-search', 'new-search'].map(name => 'examples/' + name + '.json')
+const load = path => JSON.parse(readFileSync(path, 'utf8'))
+
+function workspace(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'search-arena-'))
+  t.after(() => rmSync(dir, {recursive: true}))
+  const path = join(dir, 'run.json')
+  writeFileSync(path, cli('sheet', examples[0], '--name', 'mine').stdout)
+  return {dir, path}
+}
+
+test('the demo output in the README is the real one', () => {
+  const {stdout, status} = cli('demo')
+  assert.equal(status, 0)
+  assert.ok(readFileSync('README.md', 'utf8').includes('```text\n' + stdout + '```'), 'Update the README')
+  assert.equal(cli('compare', ...examples).stdout, stdout)
+})
+
+test('JSON output has the lost question and what was opened', () => {
+  const report = JSON.parse(cli('demo', '--json').stdout)
+  assert.deepEqual([report.version, report.top, report.questions], [1, 3, 4])
+  assert.deepEqual(report.runs.map(run => [run.name, run.found, run.mrr]), [['old-search', 3, 0.5], ['new-search', 3, 0.75]])
+  assert.deepEqual([report.runs[1].lost, report.runs[1].gained], [['last-ferry'], ['step-free']])
+  assert.equal(report.cases[0].results[1].opened.length, 3)
+})
+
+test('exit codes separate a finished check, a lost question and an error', () => {
+  assert.equal(cli('compare', ...examples).status, 0)
+  assert.equal(cli('compare', ...examples, '--fail-on-loss').status, 1)
+  assert.equal(cli('compare', ...examples, '--fail-on-loss', '--top', '4').status, 0)
+  assert.equal(cli('compare', examples[0], examples[1], 'missing.json').status, 2)
+})
+
+test('mistyped commands and options are refused', () => {
+  for (const args of [['compare'], ['compare', examples[0], examples[1]], ['nope'], ['constructor'], ['demo', '--fail-on-loss'],
+    ['demo', 'extra'], ['demo', '--top', '3.5'], ['demo', '--top', '0'], ['compare', ...examples, '--to', '3'], ['compare', ...examples, '--', 'ls'],
+    ['fresh', '../..', '--json'], ['run'], ['run', examples[1], '--json', '--', 'ls'], ['run', examples[1]], ['sheet', examples[0]], ['baseline', examples[0], 'best']]) {
+    const {status, stdout, stderr} = cli(...args)
+    assert.equal(status, 2, args.join(' '))
+    assert.equal(stdout, '')
+    assert.match(stderr, /^search-arena: /)
+  }
+})
+
+test('--json errors stay machine-readable', () => {
+  const {status, stdout, stderr} = cli('compare', ...examples, '--json', '--top', 'x')
+  assert.equal(status, 2)
+  assert.match(JSON.parse(stdout).error, /--top/)
+  assert.equal(stderr, '')
+})
+
+test('errors name the file and cannot control the terminal', t => {
+  const {path} = workspace(t)
+  assert.match(cli('compare', ...examples.slice(0, 2), 'not-there.json').stderr, /not-there\.json/)
+  writeFileSync(path, '{')
+  assert.match(cli('compare', ...examples.slice(0, 2), path).stderr, /run\.json is not valid JSON/)
+  assert.doesNotMatch(cli('compare', ...examples.slice(0, 2), 'a\u001b[31m\u202e.json').stderr, /[\u001b\u202e]/)
+})
+
+test('run passes each question to the command as one argument, without a shell', t => {
+  const {dir, path} = workspace(t)
+  const made = load(path)
+  made.results[0].query = '$(touch ' + join(dir, 'oops') + '); `ls` "x" & y'
+  writeFileSync(path, JSON.stringify(made))
+  const log = join(dir, 'asked.jsonl')
+  const search = `require('fs').appendFileSync(process.argv[1], JSON.stringify(process.argv.slice(2)) + '\\n')
+    console.log('https://port.example/timetable\\r\\n\\n  https://port.example/guide')`
+  const {status, stdout, stderr} = cli('run', path, '--', process.execPath, '-e', search, log, '--json')
+  assert.equal(status, 0, stderr)
+  assert.equal(stdout, '')
+  assert.match(stderr, /^1\/4 {2}last-ferry {2}2 links\n/)
+  const asked = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  assert.deepEqual(asked, load(path).results.map(row => ['--json', row.query]))
+  assert.deepEqual(load(path).results[0].urls, ['https://port.example/timetable', 'https://port.example/guide'])
+  assert.ok(load(path).recordedAt)
+  assert.ok(!existsSync(join(dir, 'oops')))
+})
+
+test('a failed search is not recorded as a miss, and the next run continues', t => {
+  const {dir, path} = workspace(t)
+  const count = join(dir, 'count')
+  writeFileSync(count, '')
+  const search = `const fs = require('fs'), file = process.argv[1], ok = process.argv[2] === 'ok'
+    fs.appendFileSync(file, '.')
+    if (!ok && fs.statSync(file).size === 3) { console.log('https://port.example/partial'); process.exit(7) }
+    console.log('https://port.example/fares')`
+  const first = cli('run', path, '--', process.execPath, '-e', search, count, 'busy')
+  assert.equal(first.status, 2)
+  assert.match(first.stderr, /closed-pier failed \(exit 7\)\. 2 of 4 saved/)
+  assert.deepEqual(load(path).results.map(row => row.urls?.length ?? null), [1, 1, null, null])
+  assert.equal(cli('compare', examples[0], examples[1], path).status, 2)
+
+  assert.equal(cli('run', path, '--', process.execPath, '-e', search, count, 'ok').status, 0)
+  assert.equal(readFileSync(count, 'utf8').length, 5)
+  assert.equal(cli('compare', examples[0], examples[1], path).status, 0)
+  const again = cli('run', path, '--', process.execPath, '-e', search, count, 'ok')
+  assert.match(again.stderr, /already full/)
+  assert.equal(readFileSync(count, 'utf8').length, 5)
+})
+
+test('output that is not a list of URLs stops the run', t => {
+  const {path} = workspace(t)
+  const {status, stderr} = cli('run', path, '--', process.execPath, '-e', 'console.log("10 results")')
+  assert.equal(status, 2)
+  assert.match(stderr, /last-ferry failed \(Expected an http or https URL.*10 results/)
+  assert.equal(load(path).results[0].urls, null)
+  assert.match(cli('run', path, '--', 'no-such-command-here', '--json').stderr, /ENOENT/)
+  assert.match(cli('run', path, '--', process.execPath, '-e', '').stderr, /No links for any question/)
+})
+
+test('a question that looks like an option is never passed on', t => {
+  const {path} = workspace(t)
+  const made = load(path)
+  made.results[0].query = '--output=/tmp/x'
+  writeFileSync(path, JSON.stringify(made))
+  assert.match(cli('run', path, '--', process.execPath, '-e', '').stderr, /Reword last-ferry/)
+})
+
+test('a damaged sheet is refused before anything is searched', t => {
+  const {path} = workspace(t)
+  const made = load(path)
+  delete made.results[3].urls
+  writeFileSync(path, JSON.stringify(made))
+  const {status, stderr} = cli('run', path, '--', 'no-such-command-here')
+  assert.equal(status, 2)
+  assert.match(stderr, /Expected a sheet/)
+})

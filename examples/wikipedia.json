@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "crawler-file",
+      "query": "What file tells web crawlers which pages they may visit?",
+      "accept": ["https://en.wikipedia.org/wiki/Robots.txt"]
+    },
+    {
+      "id": "domain-names",
+      "query": "Which protocol translates domain names into IP addresses?",
+      "accept": ["https://en.wikipedia.org/wiki/Domain_Name_System"]
+    },
+    {
+      "id": "captcha",
+      "query": "What does the acronym CAPTCHA stand for?",
+      "accept": ["https://en.wikipedia.org/wiki/CAPTCHA"]
+    },
+    {
+      "id": "fallen-bridge",
+      "query": "Which bridge collapsed in 1940 because of wind?",
+      "accept": [
+        "https://en.wikipedia.org/wiki/Tacoma_Narrows_Bridge_(1940)",
+        "https://en.wikipedia.org/wiki/Tacoma_Narrows_Bridge"
+      ]
+    }
+  ]
+}

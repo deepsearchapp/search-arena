@@ -1,0 +1,7 @@
+node_modules/
+*.tgz
+*.tmp
+
+# Suites and runs you make here can hold private questions
+/*.json
+!/package.json

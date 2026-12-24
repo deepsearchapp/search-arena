@@ -1,0 +1,17 @@
+{
+  "name": "@deepsearchapp/search-arena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Compare ranked search results against the sources an agent needs.",
+  "license": "MIT",
+  "repository": "github:deepsearchapp/search-arena",
+  "engines": {"node": ">=22"},
+  "bin": {"search-arena": "src/cli.js"},
+  "files": ["src", "examples", "SKILL.md", "art/cover.png"],
+  "scripts": {
+    "demo": "node src/cli.js demo",
+    "test": "node --test test/*.test.js",
+    "test:live": "node test/live.js"
+  }
+}

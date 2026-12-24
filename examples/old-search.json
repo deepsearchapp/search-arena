@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "name": "old-search",
+  "suiteId": "b1ee0854d41265e4",
+  "results": [
+    {
+      "id": "last-ferry",
+      "query": "When is the last ferry on Sunday?",
+      "urls": [
+        "https://port.example/timetable",
+        "https://port.example/guide"
+      ]
+    },
+    {
+      "id": "bike-fare",
+      "query": "What does a bike ticket cost?",
+      "urls": [
+        "https://port.example/travel",
+        "https://port.example/fares"
+      ]
+    },
+    {
+      "id": "closed-pier",
+      "query": "Which pier is closed for repairs?",
+      "urls": [
+        "https://port.example/news",
+        "https://port.example/notices/17"
+      ]
+    },
+    {
+      "id": "step-free",
+      "query": "Which gates have step-free access?",
+      "urls": [
+        "https://port.example/guide",
+        "https://port.example/map",
+        "https://port.example/photos",
+        "https://port.example/access"
+      ]
+    }
+  ]
+}

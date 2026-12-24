@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "last-ferry",
+      "query": "When is the last ferry on Sunday?",
+      "accept": ["https://port.example/timetable"]
+    },
+    {
+      "id": "bike-fare",
+      "query": "What does a bike ticket cost?",
+      "accept": ["https://port.example/fares"]
+    },
+    {
+      "id": "closed-pier",
+      "query": "Which pier is closed for repairs?",
+      "accept": ["https://port.example/notices/17"]
+    },
+    {
+      "id": "step-free",
+      "query": "Which gates have step-free access?",
+      "accept": ["https://port.example/access", "https://port.example/access.pdf"]
+    }
+  ]
+}
