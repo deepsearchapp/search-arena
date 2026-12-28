@@ -1,4 +1,4 @@
-![Search Arena. The new search scores higher on average. The ferry timetable fell from first place to fourth, below the three links the agent opens.](art/cover.png)
+![Search Arena: two magnifying glasses facing off in a boxing ring](art/cover.jpg)
 
 # Search Arena
 
