@@ -20,6 +20,8 @@ export function fill(sheet, [command, ...args], save, log = () => {}) {
     })
     const failed = reason => 'The search for ' + row.id + ' failed (' + reason + '). ' +
       done + ' of ' + total + ' saved. Run this again to continue'
+    check(!['ENOENT', 'EINVAL'].includes(error?.code), 'Could not start ' + command + ' (' + error?.code + '). ' +
+      (process.platform === 'win32' ? 'Start scripts and npm commands with the program that runs them, like node search.js' : 'Check the command after --'))
     check(!error && status === 0, failed(error?.code ?? signal ?? 'exit ' + status))
     const urls = stdout.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 100)
     try { urls.forEach(address) } catch (problem) { check(false, failed(problem.message)) }

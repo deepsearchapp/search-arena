@@ -6,6 +6,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const cli = (...args) => spawnSync(process.execPath, ['src/cli.js', ...args], {encoding: 'utf8'})
+const utf16 = text => Buffer.from('\uFEFF' + text.replaceAll('\n', '\r\n'), 'utf16le')
+const powershell = command => spawnSync('powershell.exe', ['-NoProfile', '-Command',
+  '[Console]::OutputEncoding = [Text.Encoding]::GetEncoding(437); node src/cli.js ' + command + '; exit $LASTEXITCODE'], {encoding: 'utf8'})
 const examples = ['suite', 'old-search', 'new-search'].map(name => 'examples/' + name + '.json')
 const load = path => JSON.parse(readFileSync(path, 'utf8'))
 
@@ -82,6 +85,36 @@ test('run passes each question to the command as one argument, without a shell',
   assert.deepEqual(load(path).results[0].urls, ['https://port.example/timetable', 'https://port.example/guide'])
   assert.ok(load(path).recordedAt)
   assert.ok(!existsSync(join(dir, 'oops')))
+})
+
+test('sheets saved as UTF-16 or with a byte order mark are read', t => {
+  const {path} = workspace(t)
+  const blank = readFileSync(path, 'utf8')
+  for (const bytes of [utf16(blank), Buffer.from('\uFEFF' + blank)]) {
+    writeFileSync(path, bytes)
+    const {status, stderr} = cli('run', path, '--', process.execPath, '-e', 'console.log("https://port.example/fares")')
+    assert.equal(status, 0, stderr)
+    assert.equal(cli('compare', ...examples.slice(0, 2), path).status, 0)
+  }
+  writeFileSync(path, utf16(blank.slice(0, 100)))
+  assert.match(cli('compare', ...examples.slice(0, 2), path).stderr, /run\.json is not valid JSON/)
+})
+
+test('a sheet saved in Windows PowerShell keeps every question as written', {skip: process.platform !== 'win32'}, t => {
+  const {dir, path} = workspace(t)
+  const suite = load(examples[0])
+  suite.cases[0].query = 'Wann fährt die letzte Fähre am Sonntag – vor 23:30 Uhr?'
+  writeFileSync(join(dir, 'suite.json'), JSON.stringify(suite))
+  const {status, stderr} = powershell("sheet '" + join(dir, 'suite.json') + "' --name mine > '" + path + "'")
+  assert.equal(status, 0, stderr)
+  assert.equal(cli('run', path, '--', process.execPath, '-e', '').status, 0)
+  assert.deepEqual(load(path).results.map(row => row.query), suite.cases.map(row => row.query))
+})
+
+test('a command that cannot start is named', t => {
+  const {path} = workspace(t)
+  assert.match(cli('run', path, '--', 'no-such-command-here').stderr, /Could not start no-such-command-here \(ENOENT\)/)
+  if (process.platform === 'win32') assert.match(cli('run', path, '--', 'npx', 'search').stderr, /npx \(ENOENT\).*like node search\.js/)
 })
 
 test('a failed search is not recorded as a miss, and the next run continues', t => {
