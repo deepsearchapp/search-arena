@@ -7,6 +7,13 @@ export function check(ok, message) {
 const label = text => typeof text === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(text)
 const tracking = /^(?:utm_[^=]*|gclid|fbclid|msclkid|srsltid)(?:=|$)/i
 
+// C++ and C%2B%2B name the same page. In a query, & + and = have their own meaning,
+// so escaping those makes a difference there.
+const plain = (text, characters) => text.replace(/%[0-9a-f]{2}/gi, code => {
+  const character = String.fromCharCode(parseInt(code.slice(1), 16))
+  return characters.test(character) ? character : code.toUpperCase()
+})
+
 // Search tools write the same address in different ways. The key ignores http or
 // https, www, a trailing slash, #fragments, tracking parameters and escaped
 // punctuation. Everything else has to match, including capital letters in the path.
@@ -15,11 +22,9 @@ export function address(raw) {
   check(typeof raw === 'string' && raw.length <= 4096 && URL.canParse(raw), problem)
   const url = new URL(raw)
   check(/^https?:$/.test(url.protocol) && !url.username && !url.password, problem)
-  const path = url.pathname.replace(/\/+$/, '').replace(/%[0-9a-f]{2}/gi, code => {
-    const character = String.fromCharCode(parseInt(code.slice(1), 16))
-    return /[\w.~!$'()*,;:@-]/.test(character) ? character : code.toUpperCase()
-  })
-  const query = url.search.slice(1).split('&').filter(part => part && !tracking.test(part)).join('&')
+  const path = plain(url.pathname.replace(/\/+$/, ''), /[\w.~!$&'()*+,;=:@-]/)
+  const query = plain(url.search.slice(1).split('&').filter(part => part && !tracking.test(part)).join('&'),
+    /[\w.~!$'()*,:@/?-]/)
   return {url: url.href, key: url.host.replace(/^www\./, '') + path + (query && '?' + query)}
 }
 
