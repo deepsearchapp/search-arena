@@ -24,6 +24,21 @@ test('one page written in different ways gets one key', () => {
   }
 })
 
+test('escaped punctuation makes no difference, unless it would separate query values', () => {
+  for (const [one, other] of [
+    ['https://en.wikipedia.org/wiki/C++', 'https://en.wikipedia.org/wiki/C%2B%2B'],
+    ['https://en.wikipedia.org/wiki/AT&T', 'https://en.wikipedia.org/wiki/AT%26T'],
+    ['https://port.example/a=b;c', 'https://port.example/a%3Db%3bc'],
+    ['https://port.example/s?q=pier:3,(west)&at=é', 'https://port.example/s?q=pier%3A3%2C%28west%29&at=%c3%a9']
+  ]) assert.equal(address(one).key, address(other).key, other)
+  for (const [one, other] of [
+    ['https://port.example/s?q=a&b=c', 'https://port.example/s?q=a%26b=c'],
+    ['https://port.example/s?q=a+b', 'https://port.example/s?q=a%2Bb'],
+    ['https://port.example/100%25', 'https://port.example/100%2525'],
+    ['https://port.example/a/b', 'https://port.example/a%2Fb']
+  ]) assert.notEqual(address(one).key, address(other).key, other)
+})
+
 test('different pages keep different keys', () => {
   const key = address('https://port.example/a?id=2').key
   for (const other of ['https://port.example/a', 'https://port.example/A?id=2', 'https://port.example/a?id=3', 'https://port.example/a%2F?id=2',
