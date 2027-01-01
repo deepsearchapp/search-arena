@@ -1,6 +1,6 @@
 {
   "name": "@deepsearchapp/search-arena",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Compare ranked search results against the sources an agent needs.",
