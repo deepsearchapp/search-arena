@@ -1,12 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { execFile, spawnSync } from 'node:child_process'
+import { execFile, spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
+// The tests bring their own proxy, so one on this computer must not get in their way.
+for (const name of Object.keys(process.env)) if (/_proxy$/i.test(name)) delete process.env[name]
 const cli = (...args) => spawnSync(process.execPath, ['src/cli.js', ...args], {encoding: 'utf8'})
 const utf16 = text => Buffer.from('\uFEFF' + text.replaceAll('\n', '\r\n'), 'utf16le')
 const powershell = command => spawnSync('powershell.exe', ['-NoProfile', '-Command',
@@ -194,4 +197,29 @@ test('a proxy that answers in place of the site is recognized', () => {
   const {status, stderr} = spawnSync(process.execPath, ['--import', blocked, 'src/cli.js', 'fresh', 'port/ferry'], {encoding: 'utf8'})
   assert.equal(status, 2)
   assert.match(stderr, /Could not reach GitHub for port\/ferry: a proxy blocked the request/)
+})
+
+test('a command ends with its answer or when it is stopped, even if the proxy never answers', {skip: needsProxySupport}, async t => {
+  const proxy = createServer().on('connect', (request, socket) => {
+    socket.on('error', () => {})
+    t.after(() => socket.destroy())
+  })
+  await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve))
+  t.after(() => proxy.close())
+  const address = '127.0.0.1:' + proxy.address().port
+  const env = {...process.env, https_proxy: address, HTTPS_PROXY: address, no_proxy: '', NO_PROXY: '', NODE_USE_ENV_PROXY: ''}
+  const args = ['src/cli.js', 'fresh', 'port/ferry']
+  const soon = 'data:text/javascript,const{timeout}=AbortSignal;AbortSignal.timeout=()=>timeout.call(AbortSignal,500)'
+  const run = promisify(execFile)(process.execPath, ['--import', soon, ...args], {env, timeout: 10000})
+  const {code, stderr} = await run.catch(error => error)
+  assert.equal(code, 2)
+  assert.match(stderr, /due to timeout/)
+
+  // Windows can't replace one process with another, so there the second one goes on for a while.
+  if (process.platform === 'win32') return
+  const child = spawn(process.execPath, args, {env})
+  await once(proxy, 'connect')
+  child.kill('SIGKILL')
+  // The output stays open as long as any process can write to it.
+  await once(child, 'close', {signal: AbortSignal.timeout(5000)})
 })
