@@ -29,13 +29,18 @@ test('escaped punctuation makes no difference, unless it would separate query va
     ['https://en.wikipedia.org/wiki/C++', 'https://en.wikipedia.org/wiki/C%2B%2B'],
     ['https://en.wikipedia.org/wiki/AT&T', 'https://en.wikipedia.org/wiki/AT%26T'],
     ['https://port.example/a=b;c', 'https://port.example/a%3Db%3bc'],
+    ['https://port.example/app/[slug]/a|b', 'https://port.example/app/%5Bslug%5D/a%7Cb'],
+    ['https://port.example/s?pier[]=3&q=a|b', 'https://port.example/s?pier%5B%5D=3&q=a%7cb'],
     ['https://port.example/s?q=pier:3,(west)&at=é', 'https://port.example/s?q=pier%3A3%2C%28west%29&at=%c3%a9']
   ]) assert.equal(address(one).key, address(other).key, other)
   for (const [one, other] of [
     ['https://port.example/s?q=a&b=c', 'https://port.example/s?q=a%26b=c'],
     ['https://port.example/s?q=a+b', 'https://port.example/s?q=a%2Bb'],
     ['https://port.example/100%25', 'https://port.example/100%2525'],
-    ['https://port.example/a/b', 'https://port.example/a%2Fb']
+    ['https://port.example/a/b', 'https://port.example/a%2Fb'],
+    ['https://port.example/s?q=a;b', 'https://port.example/s?q=a%3Bb'],
+    ['https://port.example/a?b', 'https://port.example/a%3Fb'],
+    ['https://port.example/a\\b', 'https://port.example/a%5Cb']
   ]) assert.notEqual(address(one).key, address(other).key, other)
 })
 
