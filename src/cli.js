@@ -15,14 +15,15 @@ const help = `Search Arena 1.0.3 · Which search finds the page your agent needs
   search-arena sheet SUITE --name NAME > run.json
   search-arena run RUN -- COMMAND [ARG...]
   search-arena baseline SUITE recent|words > run.json
-  search-arena compare SUITE RUN RUN... [--top 3] [--json] [--fail-on-loss]
+  search-arena compare SUITE RUN... [--top 3] [--json] [--fail-on-loss]
 
   fresh      Write questions about releases published on GitHub
   sheet      Copy the questions, without the answers, for one search tool
   run        Fill a sheet with your search command. It gets each question as
              the last argument and prints one URL per line
   baseline   Rank the releases found by fresh, to try a comparison right away
-  compare    Check who found an accepted page within the first --top links
+  compare    Check who found an accepted page within the first --top links.
+             With one run, show what it missed
 
 Only fresh contacts the network, plus whatever your own command does.
 Exit 0 finished · 1 a run lost a question (--fail-on-loss) · 2 error`
@@ -83,7 +84,8 @@ async function main(argv) {
       line => console.error(printable(line)))
     return
   }
-  check(action === 'demo' ? !files.length : action === 'compare' && files.length >= 3, usage)
+  check(action === 'demo' ? !files.length : action === 'compare' && files.length >= 2, usage)
+  check(!values['fail-on-loss'] || files.length > 2, '--fail-on-loss needs a second run to compare with the first')
   if (action === 'demo') files.push(...['suite', 'old-search', 'new-search'].map(example))
   const [suite, ...runs] = files.map(read)
   const {top = '3'} = values

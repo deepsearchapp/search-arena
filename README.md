@@ -16,6 +16,8 @@ cd search-arena
 node src/cli.js demo
 ```
 
+To give it to your agent as a skill, run `npx skills add deepsearchapp/search-arena` in your project.
+
 A fictional ferry port switches to a new search. The average goes up. The timetable drops to fourth place, so an agent that opens three links never reads it.
 
 ```text
@@ -73,7 +75,7 @@ node src/cli.js run new.json -- node new-search.js
 
 To test the search built into an agent, give the agent a sheet instead. It asks each question word for word and replaces `null` with the URLs it got, in order. The steps are in [SKILL.md](SKILL.md).
 
-**3. Compare.** Put the search you use today first. You can add up to seven others.
+**3. Compare.** Put the search you use today first. You can add up to seven others. With a single sheet, you see what that search missed.
 
 ```sh
 node src/cli.js compare suite.json current.json new.json

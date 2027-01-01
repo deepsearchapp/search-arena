@@ -40,6 +40,16 @@ test('JSON output has the lost question and what was opened', () => {
   assert.equal(report.cases[0].results[1].opened.length, 3)
 })
 
+test('a single run shows what it missed', () => {
+  const {status, stdout} = cli('compare', ...examples.slice(0, 2))
+  assert.equal(status, 0)
+  assert.match(stdout, /^old-search {3}3\/4 {5}0\.500 {3}0\n/m)
+  assert.match(stdout, /old-search missed step-free\n {2}needed .* {2}\(#4\)\n {2}opened {3}https:\/\/port\.example\/guide\n/)
+  assert.doesNotMatch(stdout, /lost|gained|nobody/i)
+  const {runs} = JSON.parse(cli('compare', ...examples.slice(0, 2), '--json').stdout)
+  assert.deepEqual(runs.map(run => [run.name, run.found]), [['old-search', 3]])
+})
+
 test('exit codes separate a finished check, a lost question and an error', () => {
   assert.equal(cli('compare', ...examples).status, 0)
   assert.equal(cli('compare', ...examples, '--fail-on-loss').status, 1)
@@ -48,7 +58,7 @@ test('exit codes separate a finished check, a lost question and an error', () =>
 })
 
 test('mistyped commands and options are refused', () => {
-  for (const args of [['compare'], ['compare', examples[0], examples[1]], ['nope'], ['constructor'], ['demo', '--fail-on-loss'],
+  for (const args of [['compare'], ['compare', examples[0]], ['compare', examples[0], examples[1], '--fail-on-loss'], ['nope'], ['constructor'], ['demo', '--fail-on-loss'],
     ['demo', 'extra'], ['demo', '--top', '3.5'], ['demo', '--top', '0'], ['compare', ...examples, '--to', '3'], ['compare', ...examples, '--', 'ls'],
     ['fresh', '../..', '--json'], ['run'], ['run', examples[1], '--json', '--', 'ls'], ['run', examples[1]], ['sheet', examples[0]], ['baseline', examples[0], 'best']]) {
     const {status, stdout, stderr} = cli(...args)

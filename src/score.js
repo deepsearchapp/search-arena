@@ -84,7 +84,7 @@ function inspect(list, keys, top) {
 
 export function compare(suite, runs, top = 3) {
   check(Number.isInteger(top) && top >= 1 && top <= 100, '--top needs a whole number from 1 to 100')
-  check(runs.length >= 2 && runs.length <= 8, 'Compare 2 to 8 runs')
+  check(runs.length >= 1 && runs.length <= 8, 'Compare 1 to 8 runs')
   const {suiteId, cases} = load(suite)
   const ranked = runs.map(run => lists(run, suiteId, cases))
   check(new Set(runs.map(run => run.name)).size === runs.length, 'Give each run its own name')
