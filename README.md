@@ -11,7 +11,7 @@ Search Arena gives every search the same questions, checks where the right page 
 ## Try it offline
 
 ```sh
-git clone --depth 1 --branch v1.0.0 https://github.com/deepsearchapp/search-arena.git
+git clone --depth 1 --branch v1.0.1 https://github.com/deepsearchapp/search-arena.git
 cd search-arena
 node src/cli.js demo
 ```
@@ -140,4 +140,4 @@ Your files stay on your computer. `fresh` sends project names to GitHub and neve
 
 `npm test` runs offline. `npm run test:live` asks GitHub 4 times and Wikipedia 8 times, or a few more when Wikipedia is busy. Both pass on macOS with Node.js 22 and 24, and the offline tests also pass on Linux and Windows.
 
-The [GitHub release](https://github.com/deepsearchapp/search-arena/releases/tag/v1.0.0) has a tarball for local installs. Run `npm install --offline --ignore-scripts ./deepsearchapp-search-arena-1.0.0.tgz` in your project, then `npx --no-install search-arena demo`. The project isn't on npm.
+The [GitHub release](https://github.com/deepsearchapp/search-arena/releases/tag/v1.0.1) has a tarball for local installs. Run `npm install --offline --ignore-scripts ./deepsearchapp-search-arena-1.0.1.tgz` in your project, then `npx --no-install search-arena demo`. The project isn't on npm.
