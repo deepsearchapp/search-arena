@@ -72,6 +72,11 @@ test('GitHub errors say what to do next', async t => {
   await assert.rejects(fresh(['port/ferry']), /current name/)
   answer.mock.mockImplementation(async () => new Response('{}', {status: 403}))
   await assert.rejects(fresh(['port/ferry']), /60 anonymous requests an hour/)
+  answer.mock.mockImplementation(async () => Response.json({message: 'API rate limit exceeded for 192.0.2.1.'}, {status: 403}))
+  await assert.rejects(fresh(['port/ferry']), /60 anonymous requests an hour/)
+  const message = 'GitHub access to port/ferry is not enabled for this session.'
+  answer.mock.mockImplementation(async () => Response.json({message}, {status: 403}))
+  await assert.rejects(fresh(['port/ferry']), /403 for port\/ferry\. GitHub access to port\/ferry is not enabled for this session/)
   answer.mock.mockImplementation(async () => { throw new TypeError('fetch failed') })
   await assert.rejects(fresh(['port/ferry']), /Could not reach GitHub/)
 })

@@ -20,7 +20,10 @@ async function listReleases(repo) {
     check(false, 'Could not reach GitHub for ' + repo + ': ' + (error.message || error.code))
   })
   const busy = 'It allows 60 anonymous requests an hour. Try again later'
-  const hint = {301: 'Use its current name', 403: busy, 404: 'Check the name', 429: busy}[response.status]
+  // A cloud session can limit GitHub to its own repositories and says so here.
+  const refusal = response.status === 403 && (await response.json().catch(() => ({})))?.message
+  const denied = refusal && !/rate limit/i.test(refusal) ? refusal : busy
+  const hint = {301: 'Use its current name', 403: denied, 404: 'Check the name', 429: busy}[response.status]
   check(response.ok, 'GitHub answered ' + response.status + ' for ' + repo + '. ' + (hint ?? 'Try again later'))
   return response.json()
 }
