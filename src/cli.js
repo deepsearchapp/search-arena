@@ -8,7 +8,7 @@ import { render } from './render.js'
 import { fill } from './run.js'
 import { check, compare, sheet } from './score.js'
 
-const help = `Search Arena 1.0.1 · Which search finds the page your agent needs?
+const help = `Search Arena 1.0.2 · Which search finds the page your agent needs?
 
   search-arena demo [--top 3] [--json]
   search-arena fresh [OWNER/REPO...] > suite.json
@@ -68,7 +68,7 @@ async function main(argv) {
       'fail-on-loss': {type: 'boolean'}, help: {type: 'boolean', short: 'h'}, version: {type: 'boolean'}
     }
   })
-  if (values.version) return console.log('1.0.1')
+  if (values.version) return console.log('1.0.2')
   if (values.help || !argv.length) return console.log(help)
 
   const usage = 'Unexpected arguments. See search-arena --help'
