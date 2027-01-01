@@ -138,6 +138,6 @@ Your files stay on your computer. `fresh` sends project names to GitHub and neve
 
 ## Development
 
-`npm test` runs offline. `npm run test:live` asks GitHub 4 times and Wikipedia 8 times, or a few more when Wikipedia is busy. Both pass on macOS with Node.js 22 and 24, and the offline tests pass on Linux. Windows is untested.
+`npm test` runs offline. `npm run test:live` asks GitHub 4 times and Wikipedia 8 times, or a few more when Wikipedia is busy. Both pass on macOS with Node.js 22 and 24, and the offline tests also pass on Linux and Windows.
 
 The [GitHub release](https://github.com/deepsearchapp/search-arena/releases/tag/v1.0.0) has a tarball for local installs. Run `npm install --offline --ignore-scripts ./deepsearchapp-search-arena-1.0.0.tgz` in your project, then `npx --no-install search-arena demo`. The project isn't on npm.
