@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 
 const cli = (...args) => spawnSync(process.execPath, ['src/cli.js', ...args], {encoding: 'utf8'})
 const utf16 = text => Buffer.from('\uFEFF' + text.replaceAll('\n', '\r\n'), 'utf16le')
@@ -165,4 +167,24 @@ test('a damaged sheet is refused before anything is searched', t => {
   const {status, stderr} = cli('run', path, '--', 'no-such-command-here')
   assert.equal(status, 2)
   assert.match(stderr, /Expected a sheet/)
+})
+
+const needsProxySupport = !process.allowedNodeEnvironmentFlags.has('--use-env-proxy') && 'needs Node.js 22.21'
+test('the proxy from the environment is used, and a blocked site is named', {skip: needsProxySupport}, async t => {
+  const {path} = workspace(t)
+  const asked = []
+  const proxy = createServer().on('connect', (request, socket) => {
+    asked.push(request.url)
+    socket.end('HTTP/1.1 403 Forbidden\r\n\r\n')
+  })
+  await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve))
+  const address = '127.0.0.1:' + proxy.address().port
+  const env = {...process.env, https_proxy: address, HTTPS_PROXY: address, no_proxy: '', NO_PROXY: '', NODE_USE_ENV_PROXY: ''}
+  const run = (...args) => promisify(execFile)(process.execPath, ['src/cli.js', ...args], {env}).catch(error => error)
+  const {code, stderr} = await run('fresh', 'port/ferry')
+  await run('run', path, '--', process.execPath, '-e', 'fetch("https://search.example/")')
+  proxy.close()
+  assert.deepEqual(asked, ['api.github.com:443', 'search.example:443'])
+  assert.equal(code, 2)
+  assert.match(stderr, /^search-arena: Could not reach GitHub for port\/ferry: .*403/)
 })

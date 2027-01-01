@@ -14,7 +14,11 @@ async function listReleases(repo) {
   const response = await fetch('https://api.github.com/repos/' + repo + '/releases?per_page=30', {
     redirect: 'manual', signal: AbortSignal.timeout(15000),
     headers: {'User-Agent': 'search-arena', Accept: 'application/vnd.github+json'}
-  }).catch(() => check(false, 'Could not reach GitHub for ' + repo))
+  }).catch(error => {
+    // Node.js only says "fetch failed". The reason is behind it, such as a proxy that blocks the site.
+    while (error.cause) error = error.cause
+    check(false, 'Could not reach GitHub for ' + repo + ': ' + (error.message || error.code))
+  })
   const busy = 'It allows 60 anonymous requests an hour. Try again later'
   const hint = {301: 'Use its current name', 403: busy, 404: 'Check the name', 429: busy}[response.status]
   check(response.ok, 'GitHub answered ' + response.status + ' for ' + repo + '. ' + (hint ?? 'Try again later'))
