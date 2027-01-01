@@ -84,7 +84,8 @@ test('the number of links decides what counts as found', () => {
 test('every run is compared with the first one', () => {
   const {runs} = compare(suite, [run('a', pages('timetable'), []), run('b', [], pages('fares')), run('c', pages('timetable'), pages('fares'))])
   assert.deepEqual(runs.map(r => [r.lost, r.gained]), [[[], []], [['ferry'], ['fare']], [[], ['fare']]])
-  assert.throws(() => compare(suite, [run('a', [], [])]), /2 to 8/)
+  assert.throws(() => compare(suite, []), /1 to 8/)
+  assert.throws(() => compare(suite, Array.from('abcdefghi', name => run(name, [], []))), /1 to 8/)
   assert.throws(() => compare(suite, [run('a', [], []), run('a', [], [])]), /own name/)
 })
 
