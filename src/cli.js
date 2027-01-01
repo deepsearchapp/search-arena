@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './proxy.js'
 import { readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, stripVTControlCharacters } from 'node:util'

@@ -132,6 +132,8 @@ Add `--json` for every rank and every opened URL. Add `--fail-on-loss` to stop a
 
 Your files stay on your computer. `fresh` sends project names to GitHub and never uses your login. `run` sends each question to whatever your command contacts. Many search APIs charge per question, so check the price first.
 
+Requests go through the proxy in `HTTPS_PROXY` if there is one. If a cloud session limits network access, allow `api.github.com` for `fresh`, and the site that your search command contacts.
+
 ## Similar names
 
 [Arena's Search Arena](https://github.com/Arena-OSS/search-arena) has people vote on answers from AI models. [Upstash's](https://github.com/upstash/search-arena) has a language model judge search results. Neither is related to this project, which has no judge. It looks for pages you named in advance.
