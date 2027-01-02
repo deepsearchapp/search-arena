@@ -66,7 +66,7 @@ node src/cli.js sheet suite.json --name current > current.json
 node src/cli.js sheet suite.json --name new > new.json
 ```
 
-**2. Fill in the sheets.** `run` starts your command once per question. The command gets the question as its last argument and prints one URL per line, best result first.
+**2. Fill in the sheets.** `run` starts your command once per question. The command gets the question as its last argument and prints one URL per line, best result first. It has five minutes per question, so it can wait if your search allows only a few requests a minute.
 
 ```sh
 node src/cli.js run current.json -- node current-search.js
@@ -93,7 +93,7 @@ node src/cli.js run text-only.json -- node examples/wikipedia.js classic_noboost
 node src/cli.js compare examples/wikipedia.json default.json text-only.json
 ```
 
-Wikipedia is sometimes too busy to answer. The run then stops and keeps what it has. Repeat the same command and it continues from there. **A failed search never counts as a miss.** Its row stays `null`, and `compare` won't score a sheet with a `null` in it.
+When Wikipedia is too busy to answer, the adapter waits and tries again. If that doesn't help, the run stops and keeps what it has. Repeat the same command and it continues from there. **A failed search never counts as a miss.** Its row stays `null`, and `compare` won't score a sheet with a `null` in it.
 
 ## Write your own questions
 

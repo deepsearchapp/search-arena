@@ -4,7 +4,8 @@ import { address, check } from './score.js'
 // Fills a sheet by running a search command once per question. The command starts
 // without a shell and gets the question as its last argument. It prints one URL per
 // line. A failed search stops the run and leaves null behind, because an empty list
-// would count as a miss. Running the same sheet again continues from there.
+// would count as a miss. Running the same sheet again continues from there. A command
+// has five minutes, so that it can wait when a search allows only a few requests a minute.
 export function fill(sheet, [command, ...args], save, log = () => {}) {
   check(sheet?.version === 1 && Array.isArray(sheet.results) &&
     sheet.results.every(row => typeof row?.query === 'string' && (row.urls === null || Array.isArray(row.urls))),
@@ -16,7 +17,7 @@ export function fill(sheet, [command, ...args], save, log = () => {}) {
   for (const row of waiting) {
     check(!row.query.startsWith('-'), 'Reword ' + row.id + '. A command could read its first dash as an option')
     const {error, signal, status, stdout} = spawnSync(command, [...args, row.query], {
-      encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'], timeout: 60000
+      encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'], timeout: 300000
     })
     const failed = reason => 'The search for ' + row.id + ' failed (' + reason + '). ' +
       done + ' of ' + total + ' saved. Run this again to continue'

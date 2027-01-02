@@ -1,11 +1,12 @@
 // A search command for `search-arena run`, using Wikipedia's public search.
-// To try your own search API, change the request and keep the two rules below.
+// To try your own search API, change the request and keep the three rules below.
 //
 //   node examples/wikipedia.js engine_autoselect "Which bridge collapsed in 1940?"
 //
 // engine_autoselect is the ranking Wikipedia picks by default.
 // classic_noboostlinks compares text without counting how many pages link to an article.
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 const [ranking, question] = process.argv.slice(2)
 
@@ -22,16 +23,27 @@ url.search = new URLSearchParams({
   format: 'json', formatversion: 2
 })
 setDefaultAutoSelectFamilyAttemptTimeout(5000) // Node's 250 ms is too short on slow networks
-const response = await fetch(url, {
-  headers: {'User-Agent': 'search-arena'}, signal: AbortSignal.timeout(15000)
-}).catch(error => fail(error.cause?.code ?? error.message))
 
-const wait = response.headers.get('retry-after')
-if (!response.ok) fail('status ' + response.status + (wait ? ', wait ' + wait + ' seconds' : ''))
-const {error, query} = await response.json()
-if (error) fail(error.info) // Wikipedia reports a busy search with status 200
+// Rule 2. A busy search hasn't failed yet. Wait as long as it asks, then try again.
+async function search(pause = 5) {
+  const response = await fetch(url, {
+    // Wikipedia answers 200 requests a minute from a program that names its website or an
+    // email address like this, and 10 from one that doesn't.
+    headers: {'User-Agent': 'search-arena (https://github.com/deepsearchapp/search-arena)'},
+    signal: AbortSignal.timeout(15000)
+  }).catch(error => fail(error.cause?.code ?? error.message))
+  // Wikipedia reports a busy search with status 200.
+  const {error, query} = response.ok ? await response.json() : {error: {info: 'status ' + response.status + '.'}}
+  if (!error) return query.search
+  const isBusy = [429, 503].includes(response.status) || error.code?.includes('busy')
+  const wait = Number(response.headers.get('retry-after')) || pause
+  if (!isBusy || wait > 60 || pause > 20) fail(error.info + (isBusy ? ' Wait ' + wait + ' seconds' : ''))
+  console.error('Wikipedia is busy. Trying again in ' + wait + ' seconds')
+  await sleep(wait * 1000)
+  return search(pause * 2)
+}
 
-// Rule 2. Print one URL per line, best result first.
-for (const {title} of query.search) {
+// Rule 3. Print one URL per line, best result first.
+for (const {title} of await search()) {
   console.log('https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replaceAll(' ', '_')).replaceAll('%2F', '/'))
 }

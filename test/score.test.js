@@ -98,6 +98,10 @@ test('a sheet carries the questions and none of the answers', () => {
 
 test('a question nobody searched is not a miss', () => {
   assert.throws(() => compare(suite, [run('a', null, []), run('b', [], [])]), /a has no result for ferry.*use \[\]/)
+  assert.throws(() => compare(suite, [run('a', null, [])]), /If the search failed, repeat it/)
+  for (const urls of ['https://port.example/', Array(101).fill('https://port.example/')]) {
+    assert.throws(() => compare(suite, [run('a', urls, [])]), /a needs a list of up to 100 URLs for ferry/)
+  }
   assert.equal(compare(suite, [run('a', [], []), run('b', [], [])]).runs[0].found, 0)
 })
 
