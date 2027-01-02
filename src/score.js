@@ -64,8 +64,9 @@ function lists(run, suiteId, cases) {
   return cases.map(({id, query}) => {
     const {query: asked = query, urls} = rows.get(id)
     check(asked === query, run.name + ' changed the question for ' + id + '. Ask every search the same thing')
-    check(Array.isArray(urls) && urls.length <= 100, run.name + ' has no result for ' + id +
-      '. List up to 100 URLs, or use [] if the search came back empty')
+    check(urls !== null, run.name + ' has no result for ' + id +
+      '. If the search failed, repeat it. If it came back empty, use []')
+    check(Array.isArray(urls) && urls.length <= 100, run.name + ' needs a list of up to 100 URLs for ' + id)
     return urls.map(address)
   })
 }

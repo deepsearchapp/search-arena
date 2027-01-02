@@ -154,6 +154,32 @@ test('a failed search is not recorded as a miss, and the next run continues', t 
   assert.equal(readFileSync(count, 'utf8').length, 5)
 })
 
+test('the example waits for a busy search and gives up when that does not help', () => {
+  const ask = answers => {
+    const fake = `const headers = {'retry-after': '0.01'}
+      const answers = {
+        tooBusy: () => Response.json({error: {code: 'cirrussearch-too-busy-error', info: 'Search is too busy.'}}, {headers}),
+        tooMany: () => new Response('', {status: 429, headers}),
+        tooLong: () => new Response('', {status: 429, headers: {'retry-after': '3600'}}),
+        mistake: () => Response.json({error: {code: 'badvalue', info: 'Unrecognized value.'}}),
+        found: () => Response.json({query: {search: [{title: 'Tower Bridge'}]}})
+      }
+      const next = ${JSON.stringify(answers)}
+      globalThis.fetch = async () => answers[next.shift()]()
+      process.on('exit', () => console.error('left ' + next.length))`
+    const {status, stdout, stderr} = spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(fake),
+      'examples/wikipedia.js', 'engine_autoselect', 'Which bridge opens?'], {encoding: 'utf8'})
+    return [status, stdout, stderr.match(/left \d/)[0], stderr]
+  }
+  const page = 'https://en.wikipedia.org/wiki/Tower_Bridge\n'
+  assert.deepEqual(ask(['tooBusy', 'tooMany', 'found']).slice(0, 3), [0, page, 'left 0'])
+  assert.deepEqual(ask(Array(5).fill('tooMany')).slice(0, 3), [1, '', 'left 1'])
+  assert.deepEqual(ask(['mistake', 'found']).slice(0, 3), [1, '', 'left 1'])
+  const [status, , left, stderr] = ask(['tooLong', 'found'])
+  assert.deepEqual([status, left], [1, 'left 1'])
+  assert.match(stderr, /Wikipedia: status 429.* 3600 seconds/)
+})
+
 test('output that is not a list of URLs stops the run', t => {
   const {path} = workspace(t)
   const {status, stderr} = cli('run', path, '--', process.execPath, '-e', 'console.log("10 results")')
