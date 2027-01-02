@@ -27,7 +27,8 @@ setDefaultAutoSelectFamilyAttemptTimeout(5000) // Node's 250 ms is too short on 
 // Rule 2. A busy search hasn't failed yet. Wait as long as it asks, then try again.
 async function search(pause = 5) {
   const response = await fetch(url, {
-    // Without an address here, Wikipedia answers 10 requests a minute. With one, it's 200.
+    // Wikipedia answers 200 requests a minute from a program that names its website or an
+    // email address like this, and 10 from one that doesn't.
     headers: {'User-Agent': 'search-arena (https://github.com/deepsearchapp/search-arena)'},
     signal: AbortSignal.timeout(15000)
   }).catch(error => fail(error.cause?.code ?? error.message))
